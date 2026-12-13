@@ -24,6 +24,7 @@ from commun.conversation import PHRASES_FIXES, Conversation
 from commun.lancement import lancer
 
 from . import fiche as fiche_dossier
+from . import sisiao
 from .penseur import Penseur
 from .stt_deepgram import Deepgram
 from .tts_elevenlabs import ElevenLabs
@@ -163,6 +164,9 @@ class BotCascade(Conversation):
         await self.oreille.fermer()
         # La fiche est rédigée à la fin, par un modèle à part (cascade/fiche.py), même si la personne a raccroché avant.
         if any(m["role"] == "user" for m in self.penseur.historique):
+            # Le SI SIAO d'abord : le pré-dossier entre aussitôt dans la file d'attente MIKI, même si la fiche échoue.
+            await sisiao.transmettre(self.penseur.historique, getattr(self, "telephone_appelant", ""),
+                                     self.journal.debut, self.journal)
             try:
                 fiche = await fiche_dossier.rediger(self.penseur.historique)
                 self._enregistrer_fiche(json.dumps(fiche, ensure_ascii=False))
