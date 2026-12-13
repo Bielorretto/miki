@@ -1,5 +1,10 @@
 """
-Programme 3 : Eleven Realtime (ElevenLabs, speech-to-speech), même protocole qu'OpenAI Realtime.
+Programme 3 : ElevenLabs Realtime. PROGRAMME DE COMPARAISON, ce n'est pas l'architecture de Miki.
+
+Même principe que le programme 1, mais avec le modèle temps réel d'ElevenLabs (même protocole
+qu'OpenAI Realtime), pour comparer sa voix française et sa latence. Il tourne au micro de l'ordinateur
+ou du téléphone, sans ligne téléphonique. À ne pas confondre avec la voix ElevenLabs de la cascade
+(cascade/tts_elevenlabs.py), qui, elle, fait partie de l'architecture visée. Voir le README, « Les programmes ».
 
 Tout est repris du programme 1 (realtime/bot.py) : seules l'adresse, la connexion et la session changent.
   - modèle : eleven_realtime_v1_max (ou ELEVEN_REALTIME_MODEL=eleven_realtime_v1_mini dans .env)

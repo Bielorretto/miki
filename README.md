@@ -1,497 +1,327 @@
-https://github.com/user-attachments/assets/88b51066-c43c-43fe-a5af-2f40df1b1937
+<!-- VIDÉO DE PRÉSENTATION : sur GitHub, modifier ce fichier et glisser la vidéo ici, à la place de ce commentaire. -->
 
+# Miki
 
+**Prototype d'assistante vocale pour le 115.** Miki décroche les appels que les écoutants ne peuvent pas prendre, recueille la situation de l'appelant et transmet un pré-dossier au SI SIAO, où un écoutant le rappelle. La vidéo ci-dessus présente le projet ; ce README explique le code.
 
-# Miki — l'assistante vocale qui répond à chaque appel du 115
+[English version below](#miki-english)
 
-> Aujourd'hui, **seuls 27% des appels au 115 sont traités**.
-> Miki décroche tous les autres, recueille la situation de chaque appelant et la transmet aux écoutants dans un dossier.
-> Et parce qu'elle répond à tout le monde, elle donne enfin une image fiable de qui appelle le 115.
+- [La stack actuelle](#la-stack-actuelle)
+- [L'architecture en cascade](#larchitecture-en-cascade)
+- [Les programmes](#les-programmes)
+- [Passer à une architecture souveraine](#passer-à-une-architecture-souveraine)
+- [Branchement au SI SIAO](#branchement-au-si-siao)
+- [Installation et lancement](#installation-et-lancement)
+- [Les fichiers](#les-fichiers)
 
-<!-- TODO : citer la source des chiffres (11 %, 2 h d'attente) -->
+## La stack actuelle
 
-## Le problème
-
-Au 115, le numéro d'urgence sociale pour les personnes sans abri, il y a bien trop peu de places d'hébergement et d'écoutants face au nombre d'appels. Les écoutants doivent donc filtrer les appels pour faire passer les situations prioritaires en premier.
-
-Mais même les personnes prioritaires ne sont, pour la plupart, jamais prises en charge :
-
-- **89 % des appels ne sont jamais traités**, y compris ceux de femmes enceintes, de personnes handicapées ou de familles avec enfants.
-- Pour les 11 % qui ont la chance d'avoir quelqu'un au téléphone, **l'attente moyenne atteint 2 heures**, et la plupart ne seront pas jugés prioritaires.
-- Des heures d'attente, donc, pour une réponse qui est souvent négative.
-- Comme la majorité des appels ne sont jamais décrochés, **les statistiques sur les appelants ne sont pas fiables**. Or la FAS et la DIHAL en ont besoin pour piloter l'hébergement d'urgence et justifier les moyens.
-
-## La solution : Miki
-
-Miki est une assistante vocale à intelligence artificielle qui prend en charge les appelants pendant leur attente. On l'appelle sur un vrai numéro de téléphone.
-
-- **Elle décroche et se présente** : elle annonce qu'elle est une intelligence artificielle et demande l'accord de la personne avant de poser ses questions.
-- **Elle écoute et pose des questions simples**, une à la fois, avec douceur : prénom et nom, âge, homme ou femme, situation (seule ou accompagnée, enfants, grossesse, santé, handicap, besoin urgent) et depuis quand la personne est à la rue. Elle ne demande jamais d'adresse.
-- **Elle fait épeler le prénom et le nom**, puis relit les lettres pour les faire confirmer.
-- **Elle résume ce qu'elle a compris** et le fait valider, puis demande s'il reste des questions et raccroche avec l'accord de la personne.
-- **Elle rédige automatiquement un dossier** à la fin de l'appel, pour l'écoutant qui prendra le relais.
-
-Si la personne décrit un danger vital immédiat (malaise, blessure grave, violences en cours, idées suicidaires), Miki lui dit d'appeler le 15 ou le 112. Elle ne promet jamais de place ni de délai, et ne répond pas aux questions sans rapport avec l'appel.
-
-### Le score de priorité (prévu)
-
-Le prochain objectif est d'ajouter au dossier un score de priorité calculé par une grille fixe, et non par l'IA : l'IA extrait les faits, la grille décide. Le score serait ainsi transparent, reproductible et vérifiable.
-
-| Score | Niveau | Critères |
-|---|---|---|
-| 5 | Vitale | Danger vital, violences, mineur seul |
-| 4 | Très haute | Enfants présents, grossesse, problème de santé |
-| 3 | Haute | 65 ans et plus, handicap, première nuit à la rue |
-| 2 | Moyenne | Sans solution pour ce soir |
-| 1 | Basse | Aucun de ces critères |
-
-## Ce que ça change
-
-- **Pour les appelants** : chacun obtient un dossier, sans passer des heures au téléphone.
-- **Pour les écoutants** : les dossiers arrivent déjà remplis, ce qui leur fait gagner du temps sur chaque appel.
-- **Pour la FAS et la DIHAL** : des statistiques sur l'ensemble des appelants, et pas seulement sur ceux qui ont été décrochés (voir ci-dessous).
-
-## Des statistiques enfin fiables
-
-C'est l'autre apport majeur de Miki.
-
-### Aujourd'hui : on ne connaît qu'une petite partie des appelants
-
-Les statistiques du 115 reposent sur les appels décrochés. Or 89 % des appels ne le sont jamais : on ne sait pas qui sont ces personnes ni ce dont elles ont besoin. La demande réelle d'hébergement d'urgence est donc largement invisible, et les chiffres utilisés pour piloter le dispositif ne reflètent qu'une petite partie de la réalité.
-
-### Avec Miki : chaque appel devient une donnée
-
-Comme Miki répond à tous les appels, chacun produit un dossier structuré, toujours au même format. Agrégés et anonymisés, ces dossiers permettent de mesurer :
-
-- **le volume réel de la demande**, y compris celle qui n'aboutit à aucune prise en charge ;
-- **le profil des appelants** : âge, sexe, personnes seules ou familles, présence d'enfants ;
-- **les publics vulnérables** : part de femmes enceintes, de personnes handicapées ou malades ;
-- **l'ancienneté à la rue**, et notamment le nombre de personnes qui y passent leur première nuit ;
-- **les langues parlées** par les appelants ;
-- **l'évolution dans le temps** : par heure, par jour, par saison, par exemple lors d'une vague de froid.
-
-### À quoi ça sert
-
-Pour la FAS, la DIHAL et les SIAO, ces données sont une mine d'or :
-
-- **piloter l'hébergement d'urgence** : anticiper les pics de demande ;
-- **adapter l'offre aux publics** : places pour familles, pour femmes enceintes, accessibles aux personnes handicapées ;
-- **justifier les moyens** auprès des pouvoirs publics avec des chiffres qui couvrent l'ensemble de la demande, et non une fraction.
-
-Un point de vigilance : une même personne peut appeler plusieurs fois. Pour compter des personnes et pas seulement des appels, il faudra rapprocher les appels d'une même personne, tout en respectant le RGPD.
-
-## Où en est le projet
-
-### La vision
-
-Miki décroche chaque appel du 115, sans attente et en parallèle. Chaque appelant repart avec un dossier créé, les écoutants traitent les dossiers par ordre de priorité, et les institutions disposent enfin de chiffres fiables.
-
-### Ce qui fonctionne aujourd'hui (prototype)
-
-- **De vrais appels téléphoniques** : un numéro Twilio est relié au programme ; on appelle le numéro, ou Miki appelle le numéro de son choix (`--appeler`).
-- Une conversation vocale en français, en temps réel, avec une réponse qui commence en moins d'une seconde environ.
-- Un déroulé d'appel complet : accueil, accord, questions, épellation du prénom et du nom, résumé, validation, « d'autres questions ? », au revoir et raccrochage.
-- Une conversation robuste au bruit et aux interruptions : la télé, la rue ou un toussotement ne coupent pas Miki ; si la personne parle vraiment, Miki s'arrête.
-- Une relance après 3 secondes de silence, et une demande de répétition quand la transcription n'a pas de sens.
-- Un dossier JSON rédigé à la fin de chaque appel, même si la personne a raccroché avant la fin.
-- La redirection vers le 15 ou le 112 en cas de danger vital.
-- Un journal complet de chaque appel (événements à la milliseconde, latences, audio), enregistré en local.
-
-### Ce qui reste à construire
-
-- Le score de priorité, calculé par une grille fixe à partir du dossier.
-- Plusieurs appels en même temps sur le même numéro, et un hébergement permanent (aujourd'hui, le programme tourne sur une machine personnelle derrière un tunnel).
-- L'interface des écoutants, avec la file des dossiers triés par priorité.
-- Un stockage sécurisé des dossiers (voir la section RGPD).
-- L'agrégation des dossiers en statistiques anonymisées, avec un tableau de bord pour la FAS et la DIHAL.
-- Le rapprochement des appels d'une même personne, pour compter des personnes et pas seulement des appels.
-- Une meilleure reconnaissance des lettres épelées au téléphone (confusions G/J et M/N).
-- Des tests en conditions réelles avec des écoutants du 115.
-
-## Données personnelles et RGPD
-
-Miki recueille des données sensibles au sens du RGPD (article 9), notamment de santé, de grossesse et de handicap. Le projet est conçu pour les traiter avec précaution :
-
-- **Transparence** : Miki annonce dès le début qu'elle est une intelligence artificielle, et elle demande l'accord de la personne avant de poser ses questions.
-- **Minimisation** : seules les informations utiles à la prise en charge sont demandées, jamais d'adresse, et la personne peut refuser de répondre à n'importe quelle question.
-- **Statistiques anonymisées** : les données transmises aux institutions seront agrégées et ne permettront pas d'identifier les personnes.
-
-Avant une mise en production, il faudra :
-
-- héberger les données chez un hébergeur certifié HDS (hébergeur de données de santé) ;
-- utiliser des fournisseurs d'IA hébergés en Europe, ou des modèles hébergés en interne ;
-- fixer une durée de conservation des dossiers ;
-- réaliser une analyse d'impact (AIPD) avec le délégué à la protection des données de l'opérateur du 115.
-
-## Fonctionnement technique
-
-Miki est une **cascade** écrite en Python, sans framework d'agent vocal : oreille (transcription) → penseur (modèle de langage) → voix (synthèse vocale). Le défi principal est la **latence** : pour qu'une conversation paraisse naturelle, Miki doit répondre en moins d'une seconde environ. La voix commence donc dès la première phrase du penseur, sans attendre la fin de sa réponse, et tout ce qui est lent (dossier, suivi) se fait à côté.
-
-### Le pipeline (appel téléphonique)
+Aujourd'hui, Miki répond au téléphone avec **GPT-Live** (programme 5) : un seul modèle écoute et parle en même temps, ce qui donne la conversation la plus naturelle.
 
 ```
-           Appelant (téléphone)
-                   │
-                   ▼
-   Twilio Media Streams ──► websocket (son μ-law 8 kHz, dans les deux sens)
-     via un tunnel Cloudflare
-                   │
-                   ▼
-   Écoute locale : Silero (voix humaine ?) + volume
-     + Smart Turn (la phrase est-elle finie ?)
-                   │
-                   ▼
-   Deepgram nova-3 ──► texte (français)
-                   │
-                   ▼
-   Filtre + juge (gpt-oss-20b) : est-ce bien l'appelant ?
-                   │
-          ┌────────┴──────────────┐
-          ▼                       ▼
-   PENSEUR (Groq               SUIVI (gpt-oss-20b, en fond) :
-   gpt-oss-120b)    ◄───────   ce qui est déjà dit, refusé,
-   réponse mot à mot  note      ce qui manque
-          │
-          ▼
-   ElevenLabs v3 (voix Lucie) ──► Twilio ──► appelant
-          │
-          ▼   fin de l'appel
-   DOSSIER (gpt-oss-120b) ──► fiche.json
+Appelant ──☎──> Twilio ──son──> tunnel Cloudflare ──> serveur (live/serveur.py) ──son──> GPT-Live (OpenAI)
+                  <──son──                                     <──son──
+                                                       │
+                                         fin d'appel   ├──> fiche du dossier (GPT-5.5)       → sessions/
+                                                       └──> pré-dossier (gpt-oss sur Groq)  → SI SIAO
 ```
 
-### Les briques
+Un appel se déroule en trois temps :
+
+1. **Le téléphone.** Twilio porte le numéro. Quand quelqu'un appelle, il envoie le son de l'appel (μ-law, 8 kHz) au serveur, en continu et dans les deux sens.
+2. **La conversation.** Le serveur relie l'appel à GPT-Live (`gpt-live-1.1`, voix « brise »), sans recoder le son. GPT-Live gère seul les tours de parole, les « mhmm », les interruptions et le bruit. Il suit les consignes du 115 (`commun/roles.py`) et confie les questions qui demandent de réfléchir à GPT-5.5, en coulisses, sans couper la conversation.
+3. **Le dossier.** À la fin de l'appel, GPT-5.5 rédige la fiche à partir de la transcription (`sessions/`), et le pré-dossier est envoyé au SI SIAO, qui le place dans la file d'attente des écoutants.
+
+| Brique | Rôle | Fichier | Ce qu'elle voit de l'appel |
+|---|---|---|---|
+| Twilio | Numéro de téléphone, transport du son | `appel/twilio.py` | Le son et le numéro de l'appelant |
+| Cloudflare | Tunnel vers le serveur | `appel/serveur.py` | Le son, en transit |
+| GPT-Live, GPT-5.5 (OpenAI) | Conversation, fiche | `live/serveur.py` | Tout : la voix et ce qui est dit |
+| gpt-oss sur Groq | Pré-dossier SI SIAO | `cascade/sisiao.py` | La transcription |
+| Serveur | Pont, journal, enregistrement | `live/serveur.py`, `commun/journal.py` | Tout (`sessions/`, jamais versionné) |
+
+### Pourquoi un tunnel Cloudflare
+
+Le serveur tourne sur un ordinateur personnel, qui n'est pas joignable depuis Internet : il n'a pas d'adresse publique (box, réseau mobile), et les connexions entrantes sont bloquées. Au lancement, le serveur démarre `cloudflared`, qui ouvre une connexion **sortante** vers Cloudflare et reçoit une adresse publique (`https://….trycloudflare.com`). Tout ce qui arrive à cette adresse redescend jusqu'au serveur.
+
+- L'adresse change à chaque lancement : le numéro Twilio est rebranché automatiquement.
+- Un jeton secret dans l'adresse empêche quiconque d'autre de se brancher sur les appels.
+- Le tunnel passe en `http2` (TCP) : les réseaux mobiles coupent l'UDP de QUIC au bout de quelques secondes.
+- Une fois le serveur hébergé sur une machine en ligne avec une adresse fixe, le tunnel n'a plus de raison d'être.
+
+## L'architecture en cascade
+
+La cascade (programmes 2 et 4) sépare la conversation en trois briques : une **oreille** qui transcrit, un **penseur** qui répond, une **voix** qui parle. Elle demande de gérer soi-même les tours de parole, mais chaque brique peut être changée : c'est elle qui permet une version souveraine.
+
+```
+Appelant ──> Twilio ──> tunnel ──> serveur (appel/serveur.py)
+                                        │
+             Écoute locale : Silero (voix humaine ?) + volume + Smart Turn (phrase finie ?)
+                                        │
+             Oreille : Deepgram nova-3 ──> texte
+                                        │
+             Filtre + juge (gpt-oss-20b) : est-ce bien l'appelant ?
+                                        │
+             Penseur (gpt-oss-120b sur Groq)  <── note du suivi : déjà dit, refusé, manquant
+                                        │
+             Voix : ElevenLabs (Lucie) ──> Twilio ──> appelant
+                                        │  fin de l'appel
+             Fiche (gpt-oss-120b) + pré-dossier SI SIAO
+```
 
 | Étape | Technologie | Rôle |
 |---|---|---|
-| Téléphonie | **Twilio Media Streams** + tunnel **Cloudflare** | Relie le numéro au programme ; le numéro est rebranché automatiquement à chaque lancement |
-| Détection de la voix | **Silero VAD** + volume | Distingue une voix humaine du bruit (rue, métro, télé) |
-| Fin de tour | **Smart Turn v3** | Écoute l'intonation et dit si la phrase est finie ; sinon Miki attend la suite |
-| Transcription | **Deepgram nova-3** (français) | Transforme la voix en texte, en streaming |
-| Juge | **gpt-oss-20b sur Groq** | Vérifie que ce qui a été entendu vient bien de l'appelant, et non d'une annonce ou d'une télé |
-| Penseur | **gpt-oss-120b sur Groq** (réflexion « medium »), secours **OpenAI** | Mène la conversation ; si Groq est saturé (erreur 429), OpenAI prend le relais pour que Miki ne se taise jamais |
-| Suivi | **gpt-oss-20b sur Groq**, en tâche de fond | Tient à jour ce que l'appelant a déjà dit ou refusé, pour que le penseur ne redemande rien |
-| Synthèse vocale | **ElevenLabs v3 Conversational** (voix Lucie) | Donne sa voix à Miki, en français ; Flash v2.5 possible via `ELEVEN_MODELE` |
-| Dossier | **gpt-oss-120b sur Groq**, secours OpenAI | Rédige le dossier JSON à la fin de l'appel, à partir de la transcription |
+| Détection de la voix | Silero VAD + volume, **en local** | Distingue une voix humaine du bruit (rue, métro, télé) |
+| Fin de tour | Smart Turn v3, **en local** | Dit, d'après l'intonation, si la phrase est finie |
+| Oreille | Deepgram nova-3 | Transcrit la voix en texte, en continu |
+| Juge | gpt-oss-20b sur Groq | Vérifie que ce qui est entendu vient de l'appelant, pas d'une télé ou d'une annonce |
+| Penseur | gpt-oss-120b sur Groq (secours OpenAI) | Mène la conversation ; la voix commence dès sa première phrase |
+| Suivi | gpt-oss-20b sur Groq, en fond | Tient à jour ce qui est acquis, refusé ou manquant, pour que le penseur ne redemande rien |
+| Voix | ElevenLabs (voix Lucie) | Donne sa voix à Miki |
+| Fiche | gpt-oss-120b sur Groq (secours OpenAI) | Rédige le dossier à la fin de l'appel ; `null` pour toute information inconnue |
 
-### Un modèle qui parle, d'autres qui écrivent
+Le penseur, le juge et le suivi acceptent déjà OpenAI, Groq ou **Mistral** (`--penseur`, `--juge`, `SUIVI` dans `.env`).
 
-Le modèle qui parle ne s'occupe jamais du dossier : il ne peut donc ni le réciter, ni s'en distraire. Ses consignes (`commun/roles.py`) tiennent en un seul texte court, sans contradiction : phrases courtes, une question à la fin, vouvoiement, pas de promesse, épellation des noms, 15 ou 112 en cas de danger vital.
+Contre le bruit et les interruptions : seul l'audio utile part à la transcription ; un filtre ignore les textes vides, l'écho de Miki et les phrases coupées ; si l'appelant parle, la voix de Miki baisse puis ne s'arrête que si de vrais mots confirment l'interruption ; les phrases fixes (« Pardon, pouvez-vous répéter ? ») sont pré-enregistrées.
 
-- **Le suivi** relit la conversation après chaque réponse et glisse une note interne au penseur : ce qui est acquis, ce qui a été refusé, ce qui manque.
-- **Le dossier** est rédigé à la fin par un modèle à part, à partir de la transcription. Il contient : `prenom`, `nom`, `age`, `sexe`, `situation`, `duree_a_la_rue`, `langue`, `urgence_signalee`, `consentement` et `a_verifier` (les points incertains pour l'écoutant). Il n'invente rien : `null` pour toute information inconnue ou refusée.
-
-### Le bruit et les interruptions
-
-- **Anti-écho et anti-bruit WebRTC** sur ordinateur ; au téléphone, c'est le téléphone de l'appelant qui retire l'écho.
-- **Seul l'audio utile part à la transcription** (de 0,2 s avant la voix à 0,15 s après) : le bruit autour ne devient jamais de faux mots.
-- **Filtre du texte** : texte vide, écho de Miki ou phrase coupée sont ignorés ou mis en attente.
-- **Barge-in en deux temps** : si l'appelant parle, le son de Miki baisse ; elle ne s'arrête que si de vrais mots confirment l'interruption. Le bruit ne peut donc jamais la couper.
-- **Épellation** : quand Miki fait épeler, l'écoute attend toutes les lettres avant de répondre, et la relecture se fait sans attente.
-- **Phrases fixes pré-enregistrées** (« Pardon, pouvez-vous répéter ? ») : dites sans attendre la synthèse vocale.
-
-### Ce que produit chaque appel
-
-Chaque appel crée un dossier `sessions/<date>_<programme>/`, qui n'est pas versionné :
-
-- `fiche.json` : le dossier de l'appelant ;
-- `journal.txt` : tout ce qui s'est passé, à la milliseconde (voix détectée, fin de tour et pourquoi, texte entendu, décisions du filtre et du juge, barge-in, latences) ;
-- `session.json` : la conversation complète, y compris les morceaux ignorés ;
-- `micro.wav` et `ia.wav` : le son de l'appelant et la voix de Miki.
-
-### Les programmes
+## Les programmes
 
 `bash lancer.sh` affiche un menu :
 
-| Choix | Programme | Principe |
+| Choix | Programme | À quoi il sert |
 |---|---|---|
-| 1 | `realtime` | OpenAI Realtime (parole → parole), au micro de l'ordinateur ou du téléphone |
-| 2 | `cascade` | La cascade de Miki, au micro de l'ordinateur ou du téléphone |
-| 3 | `eleven` | ElevenLabs Realtime, pour comparer |
-| 4 | `appel` | **Miki au téléphone** : le numéro Twilio est branché sur la cascade |
-| 5 | `live` | Expérimental, au téléphone : l'appel parle directement à GPT-Live 1.1 (le modèle du mode vocal de ChatGPT, full-duplex, voix française « brise »), qui confie les questions de fond à GPT-5.5 en coulisses ; fiche rédigée par GPT-5.5 |
+| 5 | `live` | **Programme principal** : Miki au téléphone avec GPT-Live |
+| 4 | `appel` | La cascade au téléphone : l'architecture visée pour une version souveraine |
+| 2 | `cascade` | La même cascade, au micro de l'ordinateur ou du téléphone (sans ligne téléphonique) |
+| 1 | `realtime` | **Comparaison** : OpenAI Realtime, au micro, pour comparer voix et latence |
+| 3 | `eleven` | **Comparaison** : ElevenLabs Realtime, au micro (réutilise le code du programme 1) |
 
-### Les fichiers
+## Passer à une architecture souveraine
 
-```
-appel/       Miki au téléphone : serveur websocket Twilio, tunnel Cloudflare, branchement du numéro
-cascade/     oreille Deepgram, penseur, voix ElevenLabs, rédaction du dossier (fiche.py)
-commun/      écoute, audio, filtre, juge, empreinte vocale, conversation (chef d'orchestre), rôles, journal
-live/        programme 5 (pont Twilio ⇄ GPT-Live)
-realtime/    programme 1 (OpenAI Realtime)
-eleven/      programme 3 (ElevenLabs Realtime)
-pc/          installation et lancement sur Mac
-telephone/   installation et lancement sur Android (Termux + Debian)
-outils/      tester_ecoute.py : passe un WAV dans l'écoute et montre ses décisions
-lancer.sh    une seule commande pour tout installer et lancer
-```
+Un appel au 115 contient des données parmi les plus sensibles : identité et numéro d'une personne vulnérable, lieu où elle dort, santé (grossesse, handicap), enfants, parfois violences. Le RGPD les classe en données sensibles (article 9), et le stockage de données de santé exige un hébergeur certifié **HDS**. Le client naturel est public : le SI SIAO dépend de l'État (DIHAL).
+
+Or toutes les briques actuelles sont américaines (Twilio, Cloudflare, OpenAI, Groq, Deepgram) ou non françaises (ElevenLabs). Pour un déploiement réel, il faut passer en souverain. La cascade le permet brique par brique :
+
+| Brique | Aujourd'hui | Piste souveraine | Dans le code |
+|---|---|---|---|
+| Oreille | GPT-Live, ou Deepgram (cascade) | **Gradium** (Paris) | À écrire : `cascade/stt_gradium.py`, sur le modèle de `stt_deepgram.py` |
+| Penseur, juge, suivi | GPT-Live et GPT-5.5, ou Groq (cascade) | **Mistral** | Prêt : `--penseur mistral --juge mistral`, `SUIVI=mistral` |
+| Fiche et pré-dossier | GPT-5.5, Groq | **Mistral** | À ajouter dans `cascade/fiche.py` (Groq et OpenAI seulement) |
+| Voix | GPT-Live, ou ElevenLabs (cascade) | **Gradium** | À écrire : `cascade/tts_gradium.py`, sur le modèle de `tts_elevenlabs.py` |
+| Téléphone | Twilio | Un opérateur français (SIP) | Contrat et raccordement, puis adaptation de `appel/` |
+| Hébergement | Ordinateur personnel + tunnel Cloudflare | Hébergeur certifié HDS | Déploiement ; le tunnel disparaît |
+
+**Gradium** est une entreprise française (issue du laboratoire Kyutai) qui fait à la fois la transcription et la synthèse vocale en temps réel, en français, avec détection de fin de phrase. Avec **Mistral** pour le penseur, la cascade Gradium → Mistral → Gradium ne repose que sur deux fournisseurs français. La détection de la voix et la fin de tour tournent déjà en local.
+
+Ce qui manque surtout, ce sont des clés d'API pour écrire et tester les deux briques Gradium et la fiche Mistral.
+
+## Branchement au SI SIAO
+
+Le SI SIAO est le logiciel des écoutants du 115. Le repo `SI-SIAO` en contient une copie de test (données fictives), avec une file d'attente MIKI. Si `SISIAO_URL` est défini dans `.env` :
+
+- **à la fin de chaque appel**, `cascade/sisiao.py` analyse la transcription et envoie le pré-dossier (`POST /api/miki/appels`) : il entre aussitôt dans la file des écoutants ;
+- **pendant l'appel** (cascade seulement), si l'appelant demande s'il reste des places, le penseur interroge le SI SIAO (`POST /api/miki/places`) et répond sans nombre ni nom de structure ;
+- un appel que le SI SIAO n'a pas accepté (serveur coupé, SI SIAO éteint) est renvoyé au prochain démarrage ; `renvoyer.py` renvoie un appel à la main.
+
+Sans `MIKI_JETON`, le SI SIAO n'accepte que les appels venant de la même machine ; avec, les deux côtés doivent avoir la même valeur.
 
 ## Installation et lancement
 
-Prérequis : Python 3 et des clés API Groq, Deepgram, ElevenLabs et OpenAI (secours), plus un compte Twilio avec un numéro pour les appels téléphoniques.
+Prérequis : Python 3, un compte Twilio avec un numéro, et les clés du programme choisi (OpenAI pour le 5 ; Groq, Deepgram, ElevenLabs et OpenAI en secours pour la cascade). La liste complète est dans `.env.example`.
 
 ```bash
-bash lancer.sh        # la première fois, tout s'installe (venv, dépendances, modèles) et .env est créé
+bash lancer.sh        # la 1re fois : installe tout (venv, dépendances, modèles) et crée .env
                       # mets tes clés dans .env (jamais dans le code), puis relance
-bash lancer.sh 4      # Miki au téléphone : laisse tourner, puis appelle le numéro Twilio
-bash lancer.sh 4 --appeler +336XXXXXXXX   # ou c'est Miki qui t'appelle
+bash lancer.sh 5      # Miki au téléphone (GPT-Live) : laisse tourner, puis appelle le numéro Twilio
+bash lancer.sh 5 --appeler +336XXXXXXXX   # ou c'est Miki qui appelle ce numéro
 ```
 
-Sur Mac, `pc/installer_mac.sh` installe tout ; sur Android, `telephone/1_dans_termux.sh` puis `telephone/2_installer.sh`. Les options utiles :
+Sur Mac, `pc/installer_mac.sh` installe tout (il faut aussi `brew install cloudflared`) ; sur Android, `telephone/1_dans_termux.sh` puis `telephone/2_installer.sh`. Options de la cascade :
 
 ```bash
---penseur groq|openai|mistral   # cerveau de la conversation (défaut groq)
---juge groq|openai|mistral      # vérificateur rapide (défaut groq)
---role 115|libre                # rôle (défaut 115)
+--penseur groq|openai|mistral   # penseur (défaut groq)
+--juge groq|openai|mistral      # juge (défaut groq)
+--role 115|libre                # consignes (défaut 115)
 --langue fr|en|multi            # langue parlée (défaut fr)
 --audio fichier:essai.wav       # test sans micro : le fichier sert de micro
 ```
 
-La liste des clés et des réglages (modèles, voix) est dans `.env.example`. Pour rendre le numéro Twilio à son ancienne configuration : `.venv/bin/python -m appel.twilio --remettre`.
+Chaque appel crée un dossier `sessions/<date>_<programme>/` (jamais versionné) : `fiche.json` (le dossier), `journal.txt` (tout ce qui s'est passé, à la milliseconde), `session.json` (la conversation), `micro.wav` et `ia.wav`, et `sisiao.json` (l'envoi au SI SIAO).
+
+Pour rendre le numéro Twilio à sa configuration d'avant : `.venv/bin/python -m appel.twilio --remettre`.
+
+## Les fichiers
+
+```
+live/        programme 5 : pont Twilio ⇄ GPT-Live (programme principal)
+appel/       serveur téléphonique de la cascade, tunnel Cloudflare, branchement du numéro Twilio
+cascade/     oreille Deepgram, penseur, voix ElevenLabs, fiche (fiche.py), envoi au SI SIAO (sisiao.py)
+commun/      écoute, audio, filtre, juge, empreinte vocale, conversation, consignes (roles.py), journal
+realtime/    programme 1 : comparaison avec OpenAI Realtime
+eleven/      programme 3 : comparaison avec ElevenLabs Realtime
+pc/          installation sur Mac
+telephone/   installation sur Android (Termux + Debian)
+outils/      tester_ecoute.py : passe un WAV dans l'écoute et montre ses décisions
+lancer.sh    une seule commande pour tout installer et lancer
+renvoyer.py  renvoie au SI SIAO un appel déjà enregistré dans sessions/
+```
 
 ---
 
-# Miki — The voice assistant that answers every 115 call
+<a id="miki-english"></a>
 
-> Today, **only 27% of calls to 115 are handled**.
-> Miki picks up all the others, gathers each caller's situation, and forwards it to call handlers in a file.
-> And because she answers everyone, she finally provides a reliable picture of who calls 115.
+# Miki (English)
 
-<!-- TODO: cite the source for these figures (11%, 2-hour wait) -->
+**Prototype voice assistant for 115**, the French emergency number for homeless people. Miki answers the calls that call handlers cannot take, gathers the caller's situation and sends a pre-file to SI SIAO, the call handlers' software, where a call handler calls back. The video above presents the project; this README explains the code.
 
-## The problem
+## Current stack
 
-At 115, the emergency social number for homeless people, there are far too few shelter beds and call handlers compared with call volume. Call handlers therefore have to filter calls to prioritize the most urgent situations.
-
-But even priority callers are, for the most part, never supported:
-
-- **89% of calls are never handled**, including those from pregnant women, people with disabilities, or families with children.
-- For the 11% who are lucky enough to reach someone, **the average wait reaches 2 hours**, and most will not be considered priority.
-- Hours of waiting, then, for a response that is often negative.
-- Because most calls are never answered, **statistics on callers are unreliable**. Yet FAS and DIHAL need them to steer emergency accommodation and justify resources.
-
-## The solution: Miki
-
-Miki is an AI voice assistant that supports callers while they wait. She is reached through a real phone number.
-
-- **She picks up and introduces herself**: she says she is an artificial intelligence and asks for the person's consent before asking questions.
-- **She listens and asks simple questions**, one at a time, gently: first and last name, age, man or woman, situation (alone or with others, children, pregnancy, health, disability, urgent need), and how long the person has been on the street. She never asks for an address.
-- **She has the first and last name spelled out**, then reads the letters back for confirmation.
-- **She summarizes what she understood** and has it validated, then asks whether there are other questions and hangs up with the person's agreement.
-- **She automatically writes a file** at the end of the call, for the call handler who will take over.
-
-If the person describes an immediate life-threatening danger (malaise, serious injury, ongoing violence, suicidal thoughts), Miki tells them to call 15 or 112. She never promises a bed or a timeframe, and does not answer questions unrelated to the call.
-
-### Priority score (planned)
-
-The next goal is to add a priority score to the file, calculated by a fixed rubric, not by AI: the AI extracts facts, the rubric decides. The score would therefore be transparent, reproducible, and auditable.
-
-| Score | Level | Criteria |
-|---|---|---|
-| 5 | Life-threatening | Life-threatening danger, violence, unaccompanied minor |
-| 4 | Very high | Children present, pregnancy, health problem |
-| 3 | High | 65 and over, disability, first night on the street |
-| 2 | Medium | No solution for tonight |
-| 1 | Low | None of these criteria |
-
-## What it changes
-
-- **For callers**: everyone gets a file, without spending hours on the phone.
-- **For call handlers**: files arrive already filled in, saving time on every call.
-- **For FAS and DIHAL**: statistics on all callers, not just those who were answered (see below).
-
-## Finally reliable statistics
-
-This is Miki's other major contribution.
-
-### Today: we only know a small portion of callers
-
-115 statistics are based on answered calls. But 89% of calls are never answered: we do not know who these people are or what they need. The real demand for emergency accommodation is therefore largely invisible, and the figures used to steer the system reflect only a small part of reality.
-
-### With Miki: every call becomes data
-
-Because Miki answers all calls, each one produces a structured file, always in the same format. Aggregated and anonymized, these files make it possible to measure:
-
-- **the real volume of demand**, including demand that does not result in any support;
-- **the profile of callers**: age, sex, single people or families, presence of children;
-- **vulnerable groups**: share of pregnant women, people with disabilities or illnesses;
-- **how long people have been on the street**, including the number of people spending their first night there;
-- **the languages spoken** by callers;
-- **changes over time**: by hour, day, season, for example during a cold snap.
-
-### What it is for
-
-For FAS, DIHAL, and SIAOs, this data is a goldmine:
-
-- **steering emergency accommodation**: anticipating demand peaks;
-- **adapting supply to populations**: beds for families, pregnant women, accessible to people with disabilities;
-- **justifying resources** to public authorities with figures that cover all demand, not just a fraction.
-
-One point of vigilance: the same person may call several times. To count people and not just calls, calls from the same person will need to be matched, while complying with GDPR.
-
-## Where the project stands
-
-### The vision
-
-Miki answers every 115 call, without waiting and in parallel. Every caller leaves with a created file, call handlers process files in order of priority, and institutions finally have reliable figures.
-
-### What works today (prototype)
-
-- **Real phone calls**: a Twilio number is connected to the program; you call the number, or Miki calls a number of your choice (`--appeler`).
-- A real-time voice conversation in French, with replies starting in about one second or less.
-- A complete call flow: greeting, consent, questions, spelling of first and last name, summary, validation, "any other questions?", goodbye, and hang-up.
-- A conversation robust to noise and interruptions: TV, street noise, or a cough do not cut Miki off; if the person really speaks, Miki stops.
-- A follow-up after 3 seconds of silence, and a request to repeat when the transcript makes no sense.
-- A JSON file written at the end of each call, even if the person hung up early.
-- Redirection to 15 or 112 in case of life-threatening danger.
-- A complete log of each call (millisecond events, latencies, audio), saved locally.
-
-### What remains to be built
-
-- The priority score, calculated by a fixed rubric from the file.
-- Several simultaneous calls on the same number, and permanent hosting (today, the program runs on a personal machine behind a tunnel).
-- The call handler interface, with the queue of files sorted by priority.
-- Secure storage of files (see the GDPR section).
-- Aggregation of files into anonymized statistics, with a dashboard for FAS and DIHAL.
-- Matching calls from the same person, to count people and not just calls.
-- Better recognition of spelled letters over the phone (G/J and M/N confusions).
-- Real-world tests with 115 call handlers.
-
-## Personal data and GDPR
-
-Miki collects sensitive data within the meaning of the GDPR (Article 9), including health, pregnancy, and disability data. The project is designed to handle it carefully:
-
-- **Transparency**: Miki announces from the start that she is an artificial intelligence, and asks for the person's consent before asking questions.
-- **Minimization**: only information useful for support is requested, never an address, and the person may refuse to answer any question.
-- **Anonymized statistics**: data transmitted to institutions will be aggregated and will not allow people to be identified.
-
-Before production, it will be necessary to:
-
-- host data with an HDS-certified provider (health data hosting provider);
-- use AI providers hosted in Europe, or models hosted internally;
-- set a retention period for files;
-- carry out a data protection impact assessment (DPIA) with the data protection officer of the 115 operator.
-
-## Technical operation
-
-Miki is a **cascade** written in Python, without a voice-agent framework: ear (transcription) → thinker (language model) → voice (speech synthesis). The main challenge is **latency**: for a conversation to feel natural, Miki must respond in under about one second. The voice therefore starts from the thinker's first sentence, without waiting for the end of its reply, and everything slow (file, tracking) runs on the side.
-
-### The pipeline (phone call)
+Today, Miki answers the phone with **GPT-Live** (program 5): a single model listens and speaks at the same time, which gives the most natural conversation.
 
 ```
-           Caller (phone)
-                   │
-                   ▼
-   Twilio Media Streams ──► websocket (μ-law 8 kHz audio, both ways)
-     through a Cloudflare tunnel
-                   │
-                   ▼
-   Local listening: Silero (human voice?) + volume
-     + Smart Turn (is the sentence finished?)
-                   │
-                   ▼
-   Deepgram nova-3 ──► text (French)
-                   │
-                   ▼
-   Filter + judge (gpt-oss-20b): is it really the caller?
-                   │
-          ┌────────┴──────────────┐
-          ▼                       ▼
-   THINKER (Groq               TRACKER (gpt-oss-20b, background):
-   gpt-oss-120b)    ◄───────   what was already said, refused,
-   streamed reply     note      what is missing
-          │
-          ▼
-   ElevenLabs v3 (Lucie voice) ──► Twilio ──► caller
-          │
-          ▼   end of call
-   FILE (gpt-oss-120b) ──► fiche.json
+Caller ──☎──> Twilio ──audio──> Cloudflare tunnel ──> server (live/serveur.py) ──audio──> GPT-Live (OpenAI)
+                 <──audio──                                     <──audio──
+                                                        │
+                                          end of call   ├──> case file (GPT-5.5)         → sessions/
+                                                        └──> pre-file (gpt-oss on Groq)  → SI SIAO
 ```
 
-### The building blocks
+A call goes through three stages:
+
+1. **The phone.** Twilio holds the number. When someone calls, it streams the call audio (μ-law, 8 kHz) to the server, both ways.
+2. **The conversation.** The server connects the call to GPT-Live (`gpt-live-1.1`, voice "brise") without re-encoding the audio. GPT-Live handles turn-taking, backchannels, interruptions and noise on its own. It follows the 115 instructions (`commun/roles.py`) and hands questions that need thinking to GPT-5.5 in the background, without interrupting the conversation.
+3. **The file.** At the end of the call, GPT-5.5 writes the case file from the transcript (`sessions/`), and the pre-file is sent to SI SIAO, which puts it in the call handlers' queue.
+
+| Component | Role | File | What it sees of the call |
+|---|---|---|---|
+| Twilio | Phone number, audio transport | `appel/twilio.py` | The audio and the caller's number |
+| Cloudflare | Tunnel to the server | `appel/serveur.py` | The audio, in transit |
+| GPT-Live, GPT-5.5 (OpenAI) | Conversation, case file | `live/serveur.py` | Everything: the voice and what is said |
+| gpt-oss on Groq | SI SIAO pre-file | `cascade/sisiao.py` | The transcript |
+| Server | Bridge, logs, recording | `live/serveur.py`, `commun/journal.py` | Everything (`sessions/`, never committed) |
+
+### Why a Cloudflare tunnel
+
+The server runs on a personal computer, which cannot be reached from the Internet: it has no public address (home router, mobile network), and incoming connections are blocked. At startup, the server launches `cloudflared`, which opens an **outgoing** connection to Cloudflare and receives a public address (`https://….trycloudflare.com`). Everything sent to that address comes back down to the server.
+
+- The address changes at every launch: the Twilio number is rewired automatically.
+- A secret token in the address prevents anyone else from connecting to the calls.
+- The tunnel uses `http2` (TCP): mobile networks drop QUIC's UDP after a few seconds.
+- Once the server is hosted on an always-on machine with a fixed address, the tunnel is no longer needed.
+
+## Cascade architecture
+
+The cascade (programs 2 and 4) splits the conversation into three components: an **ear** that transcribes, a **thinker** that answers, a **voice** that speaks. Turn-taking must be handled by our own code, but every component can be swapped: this is what makes a sovereign version possible.
+
+```
+Caller ──> Twilio ──> tunnel ──> server (appel/serveur.py)
+                                      │
+            Local listening: Silero (human voice?) + volume + Smart Turn (sentence finished?)
+                                      │
+            Ear: Deepgram nova-3 ──> text
+                                      │
+            Filter + judge (gpt-oss-20b): is it really the caller?
+                                      │
+            Thinker (gpt-oss-120b on Groq)  <── tracker note: already said, refused, missing
+                                      │
+            Voice: ElevenLabs (Lucie) ──> Twilio ──> caller
+                                      │  end of call
+            Case file (gpt-oss-120b) + SI SIAO pre-file
+```
 
 | Step | Technology | Role |
 |---|---|---|
-| Telephony | **Twilio Media Streams** + **Cloudflare** tunnel | Connects the number to the program; the number is rewired automatically at each launch |
-| Voice detection | **Silero VAD** + volume | Tells a human voice apart from noise (street, metro, TV) |
-| Turn end | **Smart Turn v3** | Listens to intonation and says whether the sentence is finished; otherwise Miki waits for more |
-| Transcription | **Deepgram nova-3** (French) | Converts voice to text, in streaming |
-| Judge | **gpt-oss-20b on Groq** | Checks that what was heard really comes from the caller, not an announcement or a TV |
-| Thinker | **gpt-oss-120b on Groq** ("medium" reasoning), **OpenAI** fallback | Leads the conversation; if Groq is overloaded (429 error), OpenAI takes over so Miki never goes silent |
-| Tracker | **gpt-oss-20b on Groq**, in the background | Keeps track of what the caller has already said or refused, so the thinker never asks again |
-| Speech synthesis | **ElevenLabs v3 Conversational** (Lucie voice) | Gives Miki her voice, in French; Flash v2.5 available via `ELEVEN_MODELE` |
-| File | **gpt-oss-120b on Groq**, OpenAI fallback | Writes the JSON file at the end of the call, from the transcript |
+| Voice detection | Silero VAD + volume, **local** | Tells a human voice from noise (street, metro, TV) |
+| End of turn | Smart Turn v3, **local** | Tells from intonation whether the sentence is finished |
+| Ear | Deepgram nova-3 | Streams speech to text |
+| Judge | gpt-oss-20b on Groq | Checks that what was heard comes from the caller, not from a TV or an announcement |
+| Thinker | gpt-oss-120b on Groq (OpenAI fallback) | Leads the conversation; the voice starts with its first sentence |
+| Tracker | gpt-oss-20b on Groq, in the background | Keeps track of what was given, refused or missing, so the thinker never asks twice |
+| Voice | ElevenLabs (voice Lucie) | Gives Miki her voice |
+| Case file | gpt-oss-120b on Groq (OpenAI fallback) | Writes the file at the end of the call; `null` for anything unknown |
 
-### One model talks, others write
+The thinker, judge and tracker already accept OpenAI, Groq or **Mistral** (`--penseur`, `--juge`, `SUIVI` in `.env`).
 
-The model that talks never handles the file: it can neither recite it nor be distracted by it. Its instructions (`commun/roles.py`) are a single short text, without contradictions: short sentences, one question at the end, formal "vous", no promises, spelling of names, 15 or 112 in case of life-threatening danger.
+Against noise and interruptions: only useful audio is sent for transcription; a filter ignores empty text, Miki's own echo and cut-off sentences; when the caller speaks, Miki's voice lowers and only stops if real words confirm the interruption; fixed sentences ("Sorry, could you repeat?") are pre-recorded.
 
-- **The tracker** rereads the conversation after each reply and slips an internal note to the thinker: what is known, what was refused, what is missing.
-- **The file** is written at the end by a separate model, from the transcript. It contains: `prenom`, `nom`, `age`, `sexe`, `situation`, `duree_a_la_rue`, `langue`, `urgence_signalee`, `consentement`, and `a_verifier` (uncertain points for the call handler). It invents nothing: `null` for any unknown or refused information.
-
-### Noise and interruptions
-
-- **WebRTC echo and noise cancellation** on computers; on the phone, the caller's phone removes the echo.
-- **Only useful audio is sent to transcription** (from 0.2 s before the voice to 0.15 s after): surrounding noise never becomes fake words.
-- **Text filter**: empty text, Miki's own echo, or cut-off sentences are ignored or held.
-- **Two-step barge-in**: if the caller speaks, Miki's volume drops; she only stops if real words confirm the interruption. Noise can therefore never cut her off.
-- **Spelling**: when Miki asks for spelling, listening waits for all the letters before replying, and the read-back happens without delay.
-- **Pre-recorded fixed phrases** ("Sorry, could you repeat?"): spoken without waiting for speech synthesis.
-
-### What each call produces
-
-Each call creates a folder `sessions/<date>_<program>/`, which is not versioned:
-
-- `fiche.json`: the caller's file;
-- `journal.txt`: everything that happened, to the millisecond (voice detected, turn end and why, text heard, filter and judge decisions, barge-in, latencies);
-- `session.json`: the full conversation, including ignored fragments;
-- `micro.wav` and `ia.wav`: the caller's audio and Miki's voice.
-
-### The programs
+## Programs
 
 `bash lancer.sh` shows a menu:
 
-| Choice | Program | Principle |
+| Choice | Program | Purpose |
 |---|---|---|
-| 1 | `realtime` | OpenAI Realtime (speech → speech), on the computer's or phone's microphone |
-| 2 | `cascade` | Miki's cascade, on the computer's or phone's microphone |
-| 3 | `eleven` | ElevenLabs Realtime, for comparison |
-| 4 | `appel` | **Miki on the phone**: the Twilio number is connected to the cascade |
-| 5 | `live` | Experimental, on the phone: the call talks directly to GPT-Live 1.1 (the model behind ChatGPT voice, full-duplex, French voice "brise"), which hands hard questions to GPT-5.5 in the background; case file written by GPT-5.5 |
+| 5 | `live` | **Main program**: Miki on the phone with GPT-Live |
+| 4 | `appel` | The cascade on the phone: the target architecture for a sovereign version |
+| 2 | `cascade` | The same cascade, on the computer's or phone's microphone (no phone line) |
+| 1 | `realtime` | **Comparison**: OpenAI Realtime, on the microphone, to compare voice and latency |
+| 3 | `eleven` | **Comparison**: ElevenLabs Realtime, on the microphone (reuses program 1's code) |
 
-### Files
+## Moving to a sovereign architecture
 
-```
-appel/       Miki on the phone: Twilio websocket server, Cloudflare tunnel, number wiring
-cascade/     Deepgram ear, thinker, ElevenLabs voice, file writing (fiche.py)
-commun/      listening, audio, filter, judge, voiceprint, conversation (orchestrator), roles, log
-live/        program 5 (Twilio ⇄ GPT-Live bridge)
-realtime/    program 1 (OpenAI Realtime)
-eleven/      program 3 (ElevenLabs Realtime)
-pc/          install and launch on Mac
-telephone/   install and launch on Android (Termux + Debian)
-outils/      tester_ecoute.py: runs a WAV through listening and shows its decisions
-lancer.sh    one command to install and launch everything
-```
+A 115 call contains some of the most sensitive data there is: the identity and number of a vulnerable person, where they sleep, health (pregnancy, disability), children, sometimes violence. GDPR classifies it as special-category data (article 9), and storing health data in France requires an **HDS**-certified host. The natural customer is public: SI SIAO is run by the French State (DIHAL).
+
+Yet all current components are American (Twilio, Cloudflare, OpenAI, Groq, Deepgram) or non-French (ElevenLabs). A real deployment must move to sovereign components. The cascade allows it one component at a time:
+
+| Component | Today | Sovereign option | In the code |
+|---|---|---|---|
+| Ear | GPT-Live, or Deepgram (cascade) | **Gradium** (Paris) | To write: `cascade/stt_gradium.py`, modelled on `stt_deepgram.py` |
+| Thinker, judge, tracker | GPT-Live and GPT-5.5, or Groq (cascade) | **Mistral** | Ready: `--penseur mistral --juge mistral`, `SUIVI=mistral` |
+| Case file and pre-file | GPT-5.5, Groq | **Mistral** | To add in `cascade/fiche.py` (Groq and OpenAI only) |
+| Voice | GPT-Live, or ElevenLabs (cascade) | **Gradium** | To write: `cascade/tts_gradium.py`, modelled on `tts_elevenlabs.py` |
+| Phone | Twilio | A French carrier (SIP) | Contract and connection, then adapting `appel/` |
+| Hosting | Personal computer + Cloudflare tunnel | HDS-certified host | Deployment; the tunnel goes away |
+
+**Gradium** is a French company (spun out of the Kyutai lab) that provides both real-time speech-to-text and text-to-speech, in French, with end-of-sentence detection. With **Mistral** as the thinker, a Gradium → Mistral → Gradium cascade relies on only two French providers. Voice detection and end-of-turn detection already run locally.
+
+What is mostly missing is API keys, to write and test the two Gradium components and the Mistral case file.
+
+## SI SIAO connection
+
+SI SIAO is the software used by 115 call handlers. The `SI-SIAO` repo contains a test copy of it (fictitious data), with a MIKI queue. If `SISIAO_URL` is set in `.env`:
+
+- **at the end of each call**, `cascade/sisiao.py` analyses the transcript and sends the pre-file (`POST /api/miki/appels`): it immediately enters the call handlers' queue;
+- **during the call** (cascade only), if the caller asks whether beds are available, the thinker asks SI SIAO (`POST /api/miki/places`) and answers without numbers or facility names;
+- a call that SI SIAO did not accept (server stopped, SI SIAO down) is resent at the next startup; `renvoyer.py` resends a call by hand.
+
+Without `MIKI_JETON`, SI SIAO only accepts calls from the same machine; with it, both sides must have the same value.
 
 ## Installation and launch
 
-Requirements: Python 3 and Groq, Deepgram, ElevenLabs, and OpenAI (fallback) API keys, plus a Twilio account with a number for phone calls.
+Requirements: Python 3, a Twilio account with a number, and the keys of the chosen program (OpenAI for program 5; Groq, Deepgram, ElevenLabs and OpenAI as fallback for the cascade). The full list is in `.env.example`.
 
 ```bash
-bash lancer.sh        # the first time, everything installs (venv, dependencies, models) and .env is created
-                      # put your keys in .env (never in the code), then relaunch
-bash lancer.sh 4      # Miki on the phone: leave it running, then call the Twilio number
-bash lancer.sh 4 --appeler +336XXXXXXXX   # or Miki calls you
+bash lancer.sh        # first time: installs everything (venv, dependencies, models) and creates .env
+                      # put your keys in .env (never in the code), then run it again
+bash lancer.sh 5      # Miki on the phone (GPT-Live): leave it running, then call the Twilio number
+bash lancer.sh 5 --appeler +336XXXXXXXX   # or Miki calls this number
 ```
 
-On Mac, `pc/installer_mac.sh` installs everything; on Android, `telephone/1_dans_termux.sh` then `telephone/2_installer.sh`. Useful options:
+On Mac, `pc/installer_mac.sh` installs everything (`brew install cloudflared` is also needed); on Android, `telephone/1_dans_termux.sh` then `telephone/2_installer.sh`. Cascade options:
 
 ```bash
---penseur groq|openai|mistral   # conversation brain (default groq)
---juge groq|openai|mistral      # fast checker (default groq)
---role 115|libre                # role (default 115)
+--penseur groq|openai|mistral   # thinker (default groq)
+--juge groq|openai|mistral      # judge (default groq)
+--role 115|libre                # instructions (default 115)
 --langue fr|en|multi            # spoken language (default fr)
 --audio fichier:essai.wav       # test without a microphone: the file acts as the microphone
 ```
 
-The list of keys and settings (models, voices) is in `.env.example`. To restore the Twilio number's previous configuration: `.venv/bin/python -m appel.twilio --remettre`.
+Each call creates a `sessions/<date>_<program>/` folder (never committed): `fiche.json` (the case file), `journal.txt` (everything that happened, to the millisecond), `session.json` (the conversation), `micro.wav` and `ia.wav`, and `sisiao.json` (what was sent to SI SIAO).
+
+To restore the Twilio number's previous configuration: `.venv/bin/python -m appel.twilio --remettre`.
+
+## Files
+
+```
+live/        program 5: Twilio ⇄ GPT-Live bridge (main program)
+appel/       cascade phone server, Cloudflare tunnel, Twilio number wiring
+cascade/     Deepgram ear, thinker, ElevenLabs voice, case file (fiche.py), SI SIAO link (sisiao.py)
+commun/      listening, audio, filter, judge, voice print, conversation, instructions (roles.py), logs
+realtime/    program 1: comparison with OpenAI Realtime
+eleven/      program 3: comparison with ElevenLabs Realtime
+pc/          Mac installation
+telephone/   Android installation (Termux + Debian)
+outils/      tester_ecoute.py: runs a WAV through listening and shows its decisions
+lancer.sh    one command to install and launch everything
+renvoyer.py  resends to SI SIAO a call already saved in sessions/
+```

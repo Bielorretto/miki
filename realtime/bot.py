@@ -1,5 +1,11 @@
 """
-Programme 1 : même architecture que l'app (OpenAI Realtime, speech-to-speech).
+Programme 1 : OpenAI Realtime. PROGRAMME DE COMPARAISON, ce n'est pas l'architecture de Miki.
+
+Il fait tenir toute la conversation à OpenAI Realtime (un seul modèle qui écoute et répond en voix),
+au micro de l'ordinateur ou du téléphone, sans ligne téléphonique. Il sert à comparer sa voix et sa
+latence avec GPT-Live (programme 5, utilisé aujourd'hui au téléphone) et avec la cascade (programmes
+2 et 4, l'architecture visée). Voir le README, « Les programmes ».
+Le programme 3 (eleven/) réutilise ce fichier : ne pas le supprimer sans lui.
 
   micro → anti-écho → écoute locale (Silero + volume + Smart Turn) → seul l'audio utile part chez OpenAI
   → transcription du tour → filtre / juge → response.create → voix de l'IA
