@@ -30,6 +30,7 @@ import numpy as np
 import websockets
 
 from appel.serveur import numero_a_appeler, servir
+from cascade import sisiao
 from cascade.fiche import CONSIGNES as CONSIGNES_FICHE
 from commun.audio import ulaw_vers_float
 from commun.config import charger_env, env
@@ -66,6 +67,7 @@ class AppelLive:
         self.ia: list[bytes] = []
         self.secondes = 0.0
         self.t0 = time.monotonic()
+        self.telephone = ""  # numéro de l'appelant (paramètre « de » de Twilio)
 
     # ------------------------------------------------------------------ transcription
 
@@ -77,7 +79,16 @@ class AppelLive:
                 d = self.lignes[-1]
                 self.journal.log("IA" if d["role"] == "assistant" else "entendu", f"« {d['content'].strip()} »")
                 self.journal.ligne(d["role"], d["content"].strip())
+                self._garder()
             self.lignes.append({"role": qui, "content": texte})
+
+    def _garder(self) -> None:
+        """Transcription sur disque à chaque réplique : si le serveur est coupé, rattraper() enverra quand même l'appel."""
+        if any(l["role"] == "user" for l in self.lignes):
+            try:
+                sisiao.sauver_appel(self.journal.dossier, self.lignes, self.telephone, self.journal.debut)
+            except Exception:
+                pass
 
     # ------------------------------------------------------------------ GPT-Live
 
@@ -177,6 +188,7 @@ class AppelLive:
                 if ev == "start":
                     self.sid = m["start"]["streamSid"]
                     print(f"📞 Appel reçu ({m['start'].get('customParameters', {}).get('de', 'numéro masqué')})")
+                    self.telephone = m["start"].get("customParameters", {}).get("de", "")
                     await self._ouvrir()
                     taches = [asyncio.create_task(self._ecouter_openai()), asyncio.create_task(self._parler())]
                     taches[0].add_done_callback(lambda _: asyncio.ensure_future(self.tw.close()))
@@ -210,6 +222,13 @@ class AppelLive:
         self.lignes = [l for l in self.lignes if l["role"] != "fin" and l["content"].strip()]
         duree = self.secondes or (time.monotonic() - self.t0)
         self.journal.log("coût", f"GPT-Live {duree:.0f} s ≈ {duree / 60 * 0.05:.3f} $ (+ coulisses et fiche)")
+        # Le SI SIAO d'abord (avant la fiche et l'audio) ; shield : une coupure de la connexion ne l'interrompt pas.
+        envoi = asyncio.ensure_future(sisiao.transmettre(self.lignes, self.telephone, self.journal.debut, self.journal, duree))
+        try:
+            await asyncio.shield(envoi)
+        except asyncio.CancelledError:
+            await envoi
+            raise
         if any(l["role"] == "user" for l in self.lignes):
             try:
                 fiche = await self._fiche()

@@ -25,7 +25,11 @@ case "$choix" in 1|realtime) prog=realtime ;; 2|cascade) prog=cascade ;; 3|eleve
 
 if [ "$prog" = "appel" ] || [ "$prog" = "live" ]; then
   [ -x .venv/bin/python ] || { [ "$(uname)" = "Darwin" ] && bash pc/installer_mac.sh || bash telephone/2_installer.sh; }
-  export ORT_LOGGING_LEVEL=3
+  export ORT_LOGGING_LEVEL=3 PYTHONUNBUFFERED=1
+  # Sortie du serveur gardée (sessions/serveur_<date>.log) : on saura pourquoi il s'est arrêté. tee -i survit au Ctrl+C.
+  mkdir -p sessions
+  exec > >(tee -ia "sessions/serveur_$(date +%F).log") 2>&1
+  echo "=== démarrage $(date '+%F %T') : programme $prog $* ==="
   [ "$prog" = "live" ] && exec .venv/bin/python -m live.serveur "$@"
   exec .venv/bin/python -m appel.serveur "$@"
 fi

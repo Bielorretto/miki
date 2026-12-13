@@ -66,13 +66,20 @@ def _cloudflared() -> str:
 
 def ouvrir_tunnel() -> tuple[subprocess.Popen, str]:
     """Lance un tunnel Cloudflare rapide vers le serveur local ; renvoie (processus, https://….trycloudflare.com)."""
-    p = subprocess.Popen([_cloudflared(), "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{PORT}"],
+    # http2 (TCP) et non QUIC (UDP) : le réseau mobile coupe l UDP au bout de quelques secondes → Twilio reçoit 502.
+    p = subprocess.Popen([_cloudflared(), "tunnel", "--no-autoupdate", "--protocol", "http2", "--url", f"http://127.0.0.1:{PORT}"],
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     fin = time.time() + 40
     for ligne in p.stdout:
         m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", ligne)
         if m:
-            threading.Thread(target=lambda: [None for _ in p.stdout], daemon=True).start()  # vider la sortie
+            # Sortie du tunnel gardée (sessions/cloudflared_<date>.log) : c'est là qu'on voit pourquoi Twilio reçoit 502.
+            def garder(f=RACINE / "sessions" / f"cloudflared_{time.strftime('%F')}.log"):
+                with f.open("a") as j:
+                    j.write(f"=== tunnel {m.group(0)} ===\n")
+                    for ligne in p.stdout:
+                        j.write(ligne); j.flush()
+            threading.Thread(target=garder, daemon=True).start()
             return p, m.group(0)
         if time.time() > fin:
             break
@@ -128,6 +135,7 @@ class Appel:
                 if ev == "start":
                     self.stream_sid = m["start"]["streamSid"]
                     print(f"📞 Appel reçu ({m['start'].get('customParameters', {}).get('de', 'numéro masqué')})")
+                    self.bot.telephone_appelant = m["start"].get("customParameters", {}).get("de", "")
                     conversation = asyncio.create_task(self.bot.lancer())
                     # Conversation finie (l'IA a dit au revoir) : on ferme le flux, Twilio n'a plus d'instruction et raccroche.
                     conversation.add_done_callback(lambda _: asyncio.ensure_future(self.ws.close()))
@@ -157,8 +165,11 @@ async def servir(cfg: Config | None, appeler: str | None = None, gerer=None) -> 
     def requete(connexion, req):
         chemin = req.path
         if chemin.startswith("/voix") and f"k={jeton}" in chemin:
+            if "CallSid=" in chemin:  # pas notre propre vérification du tunnel
+                print(f"↘ {time.strftime('%T')} Twilio demande les instructions de l'appel", flush=True)
             hote = req.headers.get("Host", "")
-            de = re.search(r"From=([^&]+)", chemin)
+            sortant = "Direction=outbound" in chemin
+            de = re.search(r"[?&]To=([^&]+)" if sortant else r"[?&]From=([^&]+)", chemin)
             twiml = (f'<?xml version="1.0" encoding="UTF-8"?><Response><Connect><Stream url="wss://{hote}/media/{jeton}">'
                      f'<Parameter name="de" value="{html.escape(urllib.parse.unquote(de.group(1))) if de else ""}"/>'
                      f"</Stream></Connect></Response>")
@@ -172,9 +183,15 @@ async def servir(cfg: Config | None, appeler: str | None = None, gerer=None) -> 
         await (gerer(ws) if gerer else Appel(cfg, ws).gerer())
 
     async with websockets.serve(appel, "127.0.0.1", PORT, process_request=requete, max_size=None):
+        from cascade import sisiao  # appels pas encore acceptés par le SI SIAO (serveur coupé, SI SIAO injoignable…)
+        rattrapage = asyncio.create_task(sisiao.rattraper())  # noqa: F841 (gardé jusqu'à la fin du serveur)
         tunnel, adresse = await asyncio.to_thread(ouvrir_tunnel)
         try:
-            await asyncio.sleep(3)  # le temps que l'adresse du tunnel soit connue partout
+            # Le tunnel met parfois 10 s à répondre : si Twilio arrive avant, il entend « We are sorry » (erreur 11200).
+            # Le DNS du téléphone peut garder « adresse inconnue » en cache alors que Twilio la trouve : on avertit sans s'arrêter.
+            if not await asyncio.to_thread(_attendre_tunnel, f"{adresse}/voix?k={jeton}", 25):
+                print("⚠️  Le tunnel ne répond pas encore vu d'ici (souvent le DNS du téléphone) : on continue quand même.")
+            await asyncio.sleep(2)  # le temps que l'adresse soit connue partout (DNS de Twilio)
             numero = await asyncio.to_thread(twilio.brancher, f"{adresse}/voix?k={jeton}")
             if appeler:
                 await asyncio.to_thread(twilio.appeler, appeler, f"{adresse}/voix?k={jeton}")
@@ -184,6 +201,20 @@ async def servir(cfg: Config | None, appeler: str | None = None, gerer=None) -> 
             await asyncio.Future()
         finally:
             tunnel.kill()
+
+
+def _attendre_tunnel(url: str, delai: float = 40) -> bool:
+    """Interroge notre propre adresse publique jusqu'à obtenir 200 (tunnel vraiment joignable)."""
+    fin = time.time() + delai
+    while time.time() < fin:
+        try:
+            with urllib.request.urlopen(url, timeout=5) as r:
+                if r.status == 200:
+                    return True
+        except Exception:
+            pass
+        time.sleep(1)
+    return False
 
 
 def numero_a_appeler() -> str | None:
