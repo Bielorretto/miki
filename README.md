@@ -1,4 +1,4 @@
-<!-- VIDÉO DE PRÉSENTATION : sur GitHub, modifier ce fichier et glisser la vidéo ici, à la place de ce commentaire. -->
+▶ [Voir la vidéo de présentation](https://lnkd.in/p/e2jApFuC)
 
 # Miki
 
