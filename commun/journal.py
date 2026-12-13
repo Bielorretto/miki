@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .config import RACINE, env
+from .config import RACINE
 
 
 class Journal:
@@ -63,7 +63,7 @@ class Journal:
         data = {
             "id": f"{self.programme}-{self.debut:%Y%m%d%H%M%S}",
             "ts": int(self.debut.timestamp() * 1000),
-            "topic": f"test_vocal / {self.programme}",
+            "topic": f"miki / {self.programme}",
             "seconds": round(time.monotonic() - self.t0),
             "speaker": True,
             "lines": self.lignes,
@@ -71,25 +71,7 @@ class Journal:
             "summary": "",
             "errors": [],
             "hasAudio": bool(micro),
-            "device": {"os": "test_vocal", "version": self.programme},
+            "device": {"os": "miki", "version": self.programme},
         }
         (self.dossier / "session.json").write_text(json.dumps(data, ensure_ascii=False, indent=1))
-        self._envoyer(data)
         return self.dossier
-
-    def _envoyer(self, data: dict) -> None:
-        """Envoi optionnel au serveur d'analyse (pour que Claude puisse lire la session)."""
-        url, secret = env("UPLOAD_URL"), env("APP_SECRET")
-        if not url or not secret:
-            return
-        try:
-            import httpx
-
-            h = {"x-app-secret": secret}
-            httpx.post(f"{url}/calls", json=data, headers=h, timeout=20).raise_for_status()
-            wav = self.dossier / "micro.wav"
-            if wav.exists():
-                httpx.put(f"{url}/calls/{data['id']}/audio", content=wav.read_bytes(), headers={**h, "Content-Type": "audio/wav"}, timeout=60)
-            print(f"Session envoyée pour analyse : {data['id']}")
-        except Exception as e:
-            print(f"Envoi impossible : {e}")

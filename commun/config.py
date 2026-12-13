@@ -87,7 +87,6 @@ class Config:
     # Juge « est-ce bien l'utilisateur ? » (rapide) : groq par défaut.
     juge: str = "groq"
     enregistrer: bool = True
-    envoyer: bool = False  # envoi du journal au serveur d'analyse (UPLOAD_URL + APP_SECRET)
 
 
 PENSEURS = {

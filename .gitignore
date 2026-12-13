@@ -3,8 +3,5 @@
 __pycache__/
 sessions/
 models/*.onnx
-bench/out/
-bench/cache/
 appel/sauvegarde_twilio.json
 outils/cloudflared
-cache/

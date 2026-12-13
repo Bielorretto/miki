@@ -40,15 +40,6 @@ def normaliser(t: str) -> str:
     return re.sub(r"\s+", " ", t).strip()
 
 
-def recouvrement(a: str, b: str) -> float:
-    """Part des mots de a présents dans b."""
-    wa = [w for w in a.split(" ") if w]
-    if not wa:
-        return 0.0
-    wb = set(b.split(" "))
-    return sum(1 for w in wa if w in wb) / len(wa)
-
-
 def couverture(n: str, ia: str, k: int = 3) -> float:
     """Part des mots de n couverts par des suites de k mots consécutifs que l'IA a dites DANS LE MÊME ORDRE.
     « je suis d'accord » n'est pas un écho de « Je suis l'assistant… Êtes-vous d'accord ? » (mêmes mots, pas la même suite)."""

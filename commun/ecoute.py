@@ -272,7 +272,3 @@ class Ecoute:
         self._verdict = None
         self.emettre("fin_tour", {"audio": audio, "proba": proba, "raison": raison})
 
-    def forcer_fin(self) -> None:
-        """Fin de tour demandée (touche Entrée)."""
-        if self.etat == "attente" or self._tour:
-            self._terminer_tour(1.0, "forcé")
